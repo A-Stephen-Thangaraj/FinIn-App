@@ -25,20 +25,23 @@ const PRESETS: { name: string; group: string; s: Shocks }[] = [
 
 function Shock({ icon, label, help, value, set, min, max, step, unit }: { icon: ReactNode; label: string; help: string; value: number; set: (v: number) => void; min: number; max: number; step: number; unit: string }) {
   const zero = ((0 - min) / (max - min)) * 100, at = ((value - min) / (max - min)) * 100;
-  const fill = value === 0 ? 'transparent' : value > 0 ? color.info : color.warning;
+  const fill = value === 0 ? 'transparent' : value > 0 ? '#22A05A' : color.negative;
   return (
     <div className="rounded-card border border-[#2A2D34]/10 bg-white p-3">
       <div className="flex items-center gap-2.5">
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#F4F3EF] text-[#2A2D34] ring-1 ring-[#2A2D34]/10">{icon}</span>
         <div className="min-w-0 flex-1"><div className="text-[13px] font-medium text-ti-plat">{label}</div><div className="text-[11px] text-ti-brushed">{help}</div></div>
-        <span className={`num rounded-full px-2 py-0.5 text-[13px] font-semibold ${value === 0 ? 'bg-carbon text-ti-satin' : value > 0 ? 'bg-info/10 text-info' : 'bg-warn/10 text-warn'}`}>{value > 0 ? '+' : ''}{value}{unit}</span>
+        <span className={`num rounded-full px-2 py-0.5 text-[13px] font-semibold ${value === 0 ? 'bg-carbon text-ti-satin' : value > 0 ? 'bg-[#22A05A]/10 text-[#22A05A]' : 'bg-neg/10 text-neg'}`}>{value > 0 ? '+' : ''}{value}{unit}</span>
       </div>
       <div className="relative mt-3">
         <div className="absolute top-1/2 h-1.5 w-full -translate-y-1/2 rounded-full bg-carbon" />
         <div className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full" style={{ left: `${Math.min(zero, at)}%`, width: `${Math.abs(at - zero)}%`, background: fill }} />
         <div className="absolute top-1/2 h-3 w-px -translate-y-1/2 bg-ti-brushed" style={{ left: `${zero}%` }} />
+        {/* handle sits on the track, coloured by direction; the invisible native input above it takes the drag */}
+        <div className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow ring-1 ring-black/10"
+          style={{ left: `${at}%`, background: value === 0 ? '#9A9DA4' : fill }} />
         <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => set(+e.target.value)} aria-label={label}
-          className="relative z-10 h-4 w-full cursor-pointer appearance-none bg-transparent accent-[#2A2D34]" />
+          className="relative z-10 h-4 w-full cursor-pointer appearance-none bg-transparent opacity-0" />
       </div>
       <div className="mt-0.5 flex justify-between text-[10.5px] text-ti-brushed"><span>{min}{unit}</span><span>0</span><span>+{max}{unit}</span></div>
     </div>
