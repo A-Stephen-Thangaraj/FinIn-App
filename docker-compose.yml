@@ -1,0 +1,15 @@
+services:
+  api:
+    build: ./backend
+    volumes: ["./data:/data"]
+    environment:
+      FININ_JWT_SECRET: ${FININ_JWT_SECRET:-dev-only-change-me}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+    ports: ["8000:8000"]
+  web:
+    build: ./frontend
+    environment:
+      API_URL: http://api:8000
+    ports: ["5173:5173"]
+    depends_on: [api]

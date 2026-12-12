@@ -1,0 +1,55 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+.vite/
+
+# Secrets (keep backend/.env.example)
+.env
+.env.*
+!.env.example
+
+# Local database (rebuilt from data/FinIn_Warehouse_All_Tables.xlsx)
+data/finin.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+
+# Test output
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local tool and editor settings
+.claude/settings.local.json
+graphify-out/
+.vscode/
+.idea/
+*.swp
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Office lock files
+~$*
