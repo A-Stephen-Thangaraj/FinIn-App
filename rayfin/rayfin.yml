@@ -1,0 +1,39 @@
+name: finin-intelligence
+version: 1.0.0
+workspaceId: 387af812-b62f-4c77-a9ae-80bbd1f1d095
+
+auth:
+  mode: public
+  provider: entra-id
+  allowAnonymous: true
+  defaultRoles:
+    # Standard Microsoft Fabric workspace roles
+    - Admin
+    - Member
+    - Contributor
+    - Viewer
+    # FinIn application model roles (from app__UserRole)
+    - ADMIN
+    - EXEC
+    - PM
+    - RISK
+    - ANALYST
+    - TRADER
+    - ADVISOR
+    - CLIENT_SVC
+    - BILLING
+    - STEWARD
+    - ENG
+
+services:
+  data:
+    enabled: true
+    dialect: mssql
+    path: ./data/schema.ts
+    seedRoles: true
+  functions:
+    enabled: true
+    path: ./functions
+  frontend:
+    enabled: true
+    path: ../frontend/dist

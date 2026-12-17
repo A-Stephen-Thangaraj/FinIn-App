@@ -8,10 +8,27 @@ type AuthState = {
   setSession: (a: string, r: string, u: User) => void; setAccess: (a: string) => void; logout: () => void;
 };
 
+const ALL_MODULES = [
+  'dashboard', 'insights', 'portfolios', 'performance', 'benchmarks', 'securities',
+  'scenarios', 'glossary', 'finin-ai', 'reports', 'settings',
+  'risk', 'cash', 'esg', 'trading', 'clients', 'advisors',
+  'billing', 'catalog', 'quality', 'access', 'audit', 'export',
+];
+
+export const PUBLIC_USER: User = {
+  id: 0,
+  email: 'public@finin.example',
+  name: 'Public Workspace User',
+  role: 'Admin',
+  role_name: 'Fabric Workspace Admin',
+  modules: ALL_MODULES,
+};
+
 export const useAuth = create<AuthState>()(persist((set) => ({
+  user: PUBLIC_USER,
   setSession: (access, refresh, user) => set({ access, refresh, user }),
   setAccess: (access) => set({ access }),
-  logout: () => set({ access: undefined, refresh: undefined, user: undefined }),
+  logout: () => set({ access: undefined, refresh: undefined, user: PUBLIC_USER }),
 }), { name: 'finin-auth' }));
 
 type UiState = {

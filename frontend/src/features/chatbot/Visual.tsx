@@ -47,10 +47,26 @@ function Body({ b }: { b: Block }) {
   const tooltip = { valueFormatter: (v: number) => (v == null ? 'N/A' : full(b.unit, v)) };
   const value = { type: 'value', axisLabel: { formatter: short(b.unit), hideOverlap: true } };
 
-  if (b.kind === 'line') return (
+  if (b.kind === 'stacked') return (
+    <Chart height={260} option={{
+      legend: {}, tooltip, yAxis: value, xAxis: { type: 'category', data: b.labels },
+      series: b.series.map((s) => ({ name: s.name, type: 'bar', stack: 'total', barMaxWidth: 28, data: s.data })),
+    }} />);
+
+  if (b.kind === 'scatter') return (
+    <Chart height={280} option={{
+      legend: false, grid: { left: 8, right: 24, top: 28, bottom: 28, containLabel: true },
+      tooltip: { trigger: 'item', formatter: (p: { name: string; value: number[] }) => `${p.name}<br/>${b.series[0].name}: ${full(b.unit, p.value[0])}<br/>${b.series[1].name}: ${full(b.unit, p.value[1])}` },
+      xAxis: { ...value, scale: true, name: b.series[0].name, nameLocation: 'middle', nameGap: 28 },
+      yAxis: { ...value, scale: true, name: b.series[1].name },
+      series: [{ type: 'scatter', symbolSize: 11, label: { show: b.labels.length <= 15, formatter: '{b}', position: 'top', fontSize: 10 },
+        data: b.labels.map((name, i) => ({ name, value: [b.series[0].data[i], b.series[1].data[i]] })) }],
+    }} />);
+
+  if (b.kind === 'line' || b.kind === 'area') return (
     <Chart height={240} option={{
       legend: single ? false : {}, tooltip, yAxis: { ...value, scale: true }, xAxis: { type: 'category', data: b.labels },
-      series: b.series.map((s) => ({ ...s, type: 'line', symbolSize: 5 })),
+      series: b.series.map((s) => ({ ...s, type: 'line', symbolSize: 5, ...(b.kind === 'area' ? { areaStyle: { opacity: 0.18 } } : {}) })),
     }} />);
 
   return (

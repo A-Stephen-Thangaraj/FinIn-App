@@ -34,8 +34,8 @@ export const useChat = create<S>((set, get) => ({
     add({ role: 'user', text });
     set((s) => ({ pending: [...s.pending, id] }));
     try {
-      const r = await post<{ text: string; visuals: Block[]; sources: string[] }>('/ai/chat', { message: text, history: history(convo.messages) });
-      add({ role: 'assistant', text: r.text, visuals: r.visuals, sources: r.sources });
+      const r = await post<{ text: string; visuals: Block[]; sources: string[]; follow_ups?: string[]; sql?: string }>('/ai/chat', { message: text, history: history(convo.messages) });
+      add({ role: 'assistant', text: r.text, visuals: r.visuals, sources: r.sources, followUps: r.follow_ups, sql: r.sql });
     } catch (e) {
       add({ role: 'assistant', error: true, text: e instanceof Error && e.message ? e.message : 'FinIn AI is unavailable. Try again.' });
     } finally {

@@ -9,7 +9,7 @@ import { Visual } from './Visual';
 
 const icons = [BarChart3, LineChart, Trophy, Shield, Waves, PieChart];
 
-function Bubble({ m }: { m: Message }) {
+function Bubble({ m, onAsk }: { m: Message; onAsk?: (q: string) => void }) {
   const [copied, setCopied] = useState(false); const [vote, setVote] = useState<0 | 1 | -1>(0);
   const user = m.role === 'user';
   // copy the text and the figures behind each visual (tab-separated, pastes into a spreadsheet)
@@ -22,6 +22,15 @@ function Bubble({ m }: { m: Message }) {
         {m.visuals?.map((v, i) => <Visual key={i} b={v} />)}
         {!!m.text && <p role={m.error ? 'alert' : undefined} className={`whitespace-pre-wrap break-words leading-relaxed ${m.error ? 'text-[#A23B32]' : 'text-[#2A2D34]'}`}>{m.text}</p>}
         {!!m.sources?.length && <div className="flex flex-wrap gap-1.5">{m.sources.map((s) => <span key={s} className="badge border border-[#D6D3CA] text-[#3A3E47]">{s}</span>)}</div>}
+        {m.sql && (
+          <details className="text-[12px] text-[#6E737E]">
+            <summary className="cursor-pointer select-none">How this was calculated</summary>
+            <pre className="mt-1 overflow-x-auto whitespace-pre-wrap rounded-md border border-[#E4E1D8] bg-[#F7F5EF] p-2 text-[11.5px] text-[#3A3E47]">{m.sql}</pre>
+          </details>)}
+        {!!m.followUps?.length && onAsk && (
+          <div className="flex flex-wrap gap-1.5 pt-1" aria-label="Suggested follow-up questions">
+            {m.followUps.map((f) => <button key={f} onClick={() => onAsk(f)} className="rounded-full border border-[#D6D3CA] px-3 py-1 text-[12px] text-[#3A3E47] transition-colors hover:border-[#8A8F99] hover:text-[#2A2D34]">{f}</button>)}
+          </div>)}
         {!user && !m.error && (
           <div className="flex gap-1 pt-1 text-[#6E737E]">
             <button aria-label="Copy response" className="rounded p-1 hover:text-[#2A2D34]" onClick={() => { navigator.clipboard.writeText(copyText()); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>{copied ? <Check size={14} /> : <Copy size={14} />}</button>
@@ -62,7 +71,7 @@ export function ChatPanel({ convo, compact }: { convo: Conversation; compact?: b
                   <I size={16} className="shrink-0 text-[#6E737E] group-hover:text-[#2A2D34]" />{s}</button>); })}
             </div>
           </div>
-        ) : convo.messages.map((m) => <Bubble key={m.id} m={m} />)}
+        ) : convo.messages.map((m, i) => <Bubble key={m.id} m={m} onAsk={i === convo.messages.length - 1 && !typing ? (q) => ask(convo.id, q) : undefined} />)}
         <AnimatePresence>{typing && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex gap-1.5 pl-10" aria-label="FinIn AI is thinking">
             {[0, 1, 2].map((i) => <motion.span key={i} className="h-1.5 w-1.5 rounded-full bg-[#2A2D34]" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 1, delay: i * 0.15 }} />)}
