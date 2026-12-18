@@ -1,20 +1,24 @@
-import { entity, uuid, text, number, boolean, date } from '@microsoft/rayfin-core';
+import { entity, anonymous, authenticated, uuid, text, int, decimal, boolean, date } from '@microsoft/rayfin-core';
 
-@entity({ table: 'app_model_roles' })
+@entity('app_model_roles')
+@anonymous('*')
+@authenticated('*')
 export class ModelRole {
   @uuid() id!: string;
   @text({ max: 32 }) code!: string;
   @text({ max: 100 }) name!: string;
-  @text({ max: 20 }) category!: string; // 'fabric' | 'finin'
-  @text({ max: 20 }) scope!: string;    // 'workspace' | 'firm-wide' | 'portfolio' | 'book'
+  @text({ max: 20 }) category!: string;
+  @text({ max: 20 }) scope!: string;
   @text({ max: 2000 }) modulesJson!: string;
   @boolean() isDefault!: boolean;
 }
 
-@entity({ table: 'app__UserRole' })
+@entity('app__UserRole')
+@anonymous('*')
+@authenticated('*')
 export class UserRole {
   @uuid() id!: string;
-  @number() userId!: number;
+  @int() userId!: number;
   @text({ max: 200 }) userPrincipalName!: string;
   @text({ max: 200 }) displayName!: string;
   @text({ max: 32 }) roleCode!: string;
@@ -23,10 +27,12 @@ export class UserRole {
   @boolean() isActive!: boolean;
 }
 
-@entity({ table: 'ims__DimPortfolio' })
+@entity('ims__DimPortfolio')
+@anonymous('*')
+@authenticated('*')
 export class DimPortfolio {
   @uuid() id!: string;
-  @number() portfolioKey!: number;
+  @int() portfolioKey!: number;
   @text({ max: 32 }) portfolioCode!: string;
   @text({ max: 200 }) longName!: string;
   @text({ max: 50 }) portfolioType!: string;
@@ -35,64 +41,76 @@ export class DimPortfolio {
   @boolean() isActive!: boolean;
 }
 
-@entity({ table: 'ims__FactAUM' })
+@entity('ims__FactAUM')
+@anonymous('*')
+@authenticated('*')
 export class FactAUM {
   @uuid() id!: string;
   @text({ max: 32 }) portfolioCode!: string;
   @date() effectiveDate!: Date;
-  @number() totalAum!: number;
-  @number() securityAum!: number;
-  @number() cashAum!: number;
-  @number() flowsIn!: number;
-  @number() flowsOut!: number;
-  @number() fees!: number;
+  @decimal() totalAum!: number;
+  @decimal() securityAum!: number;
+  @decimal() cashAum!: number;
+  @decimal() flowsIn!: number;
+  @decimal() flowsOut!: number;
+  @decimal() fees!: number;
 }
 
-@entity({ table: 'ims__FactAUM_Performance' })
+@entity('ims__FactAUM_Performance')
+@anonymous('*')
+@authenticated('*')
 export class FactAUMPerformance {
   @uuid() id!: string;
-  @number() portfolioKey!: number;
-  @number({ optional: true }) netMtd?: number;
-  @number({ optional: true }) netQtd?: number;
-  @number({ optional: true }) netYtd?: number;
-  @number({ optional: true }) net1Month?: number;
-  @number({ optional: true }) net12Month?: number;
+  @int() portfolioKey!: number;
+  @decimal({ optional: true }) netMtd?: number;
+  @decimal({ optional: true }) netQtd?: number;
+  @decimal({ optional: true }) netYtd?: number;
+  @decimal({ optional: true }) net1Month?: number;
+  @decimal({ optional: true }) net12Month?: number;
 }
 
-@entity({ table: 'ims__FactPosition' })
+@entity('ims__FactPosition')
+@anonymous('*')
+@authenticated('*')
 export class FactPosition {
   @uuid() id!: string;
-  @number() portfolioKey!: number;
-  @number() securityKey!: number;
+  @int() portfolioKey!: number;
+  @int() securityKey!: number;
   @date() asOfDate!: Date;
-  @number() quantity!: number;
-  @number() marketValue!: number;
-  @number() bookValue!: number;
+  @decimal() quantity!: number;
+  @decimal() marketValue!: number;
+  @decimal() bookValue!: number;
 }
 
-@entity({ table: 'ims__FactCash_Balances' })
+@entity('ims__FactCash_Balances')
+@anonymous('*')
+@authenticated('*')
 export class FactCashBalances {
   @uuid() id!: string;
-  @number() portfolioKey!: number;
+  @int() portfolioKey!: number;
   @date() asOfDate!: Date;
   @text({ max: 64 }) cashAccountType!: string;
-  @number() closingBalance!: number;
-  @number() availableCashBalance!: number;
+  @decimal() closingBalance!: number;
+  @decimal() availableCashBalance!: number;
 }
 
-@entity({ table: 'ims__FactBilling_Invoice' })
+@entity('ims__FactBilling_Invoice')
+@anonymous('*')
+@authenticated('*')
 export class FactBillingInvoice {
   @uuid() id!: string;
   @text({ max: 32 }) portfolioCode!: string;
   @text({ max: 64 }) invoiceNumber!: string;
   @date() invoiceDate!: Date;
   @text({ max: 100 }) feeComponent!: string;
-  @number() feePerComponent!: number;
-  @number() invoiceAmount!: number;
+  @decimal() feePerComponent!: number;
+  @decimal() invoiceAmount!: number;
   @text({ max: 32 }) invoiceStatus!: string;
 }
 
-@entity({ table: 'app_audit_log' })
+@entity('app_audit_log')
+@anonymous('*')
+@authenticated('*')
 export class AuditLog {
   @uuid() id!: string;
   @date() ts!: Date;
@@ -103,10 +121,12 @@ export class AuditLog {
   @text({ optional: true, max: 1000 }) detail?: string;
 }
 
-@entity({ table: 'app_scenarios' })
+@entity('app_scenarios')
+@anonymous('*')
+@authenticated('*')
 export class Scenario {
   @uuid() id!: string;
-  @number() userId!: number;
+  @int() userId!: number;
   @text({ max: 120 }) name!: string;
   @text({ max: 32 }) portfolioCode!: string;
   @text({ max: 4000 }) paramsJson!: string;
@@ -114,9 +134,11 @@ export class Scenario {
   @date() createdAt!: Date;
 }
 
-@entity({ table: 'app_watchlist' })
+@entity('app_watchlist')
+@anonymous('*')
+@authenticated('*')
 export class Watchlist {
   @uuid() id!: string;
-  @number() userId!: number;
+  @int() userId!: number;
   @text({ max: 32 }) portfolioCode!: string;
 }

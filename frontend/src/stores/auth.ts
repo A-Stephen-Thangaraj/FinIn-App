@@ -25,11 +25,16 @@ export const PUBLIC_USER: User = {
 };
 
 export const useAuth = create<AuthState>()(persist((set) => ({
+  access: 'rayfin-public',
   user: PUBLIC_USER,
   setSession: (access, refresh, user) => set({ access, refresh, user }),
   setAccess: (access) => set({ access }),
-  logout: () => set({ access: undefined, refresh: undefined, user: PUBLIC_USER }),
-}), { name: 'finin-auth' }));
+  logout: () => set({ access: 'rayfin-public', refresh: undefined, user: PUBLIC_USER }),
+}), {
+  name: 'finin-auth',
+  version: 2,
+  migrate: () => ({ access: 'rayfin-public', user: PUBLIC_USER }),
+}));
 
 type UiState = {
   collapsed: boolean; chatOpen: boolean; paletteOpen: boolean; recent: { path: string; label: string }[];

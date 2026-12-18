@@ -5,14 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "rayfin dev",
-    "up": "rayfin up --workspace-id 387af812-b62f-4c77-a9ae-80bbd1f1d095",
-    "status": "rayfin status --workspace-id 387af812-b62f-4c77-a9ae-80bbd1f1d095"
+    "up": "rayfin up --workspace-id 48128c3b-4fdd-4e3f-9fcc-effc9c0d7421",
+    "status": "rayfin status --workspace-id 48128c3b-4fdd-4e3f-9fcc-effc9c0d7421"
   },
   "dependencies": {
-    "@microsoft/rayfin-core": "latest"
+    "@microsoft/rayfin-client": "^2.1.0",
+    "@microsoft/rayfin-core": "latest",
+    "@microsoft/rayfin-data": "^2.1.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
-    "rayfin": "latest",
+    "@microsoft/rayfin-cli": "latest",
     "typescript": "~5.8.3"
   }
 }

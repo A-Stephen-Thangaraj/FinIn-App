@@ -69,7 +69,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       <div className="relative" ref={menuRef}>
         <button onClick={() => setMenu(!menu)} aria-label="User menu" className="flex items-center gap-2 rounded-btn p-1 hover:bg-[#D3CFC3]/70">
           <span className="grid h-8 w-8 place-items-center rounded-full bg-[#2A2D34] text-[12px] font-semibold text-white">
-            {user?.name.split(' ').map((s) => s[0]).join('')}</span>
+            {(user?.name ?? 'Public User').split(' ').map((s) => s[0]).join('')}</span>
           <span className="hidden text-left leading-tight lg:block"><span className="block text-[12.5px]">{user?.name}</span><span className="block text-[11px] text-[#5F6068]">{user?.role_name}</span></span>
         </button>
         <AnimatePresence>{menu && (

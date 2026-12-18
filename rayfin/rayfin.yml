@@ -1,39 +1,38 @@
+id: finin-intelligence
 name: finin-intelligence
 version: 1.0.0
-workspaceId: 387af812-b62f-4c77-a9ae-80bbd1f1d095
-
-auth:
-  mode: public
-  provider: entra-id
-  allowAnonymous: true
-  defaultRoles:
-    # Standard Microsoft Fabric workspace roles
-    - Admin
-    - Member
-    - Contributor
-    - Viewer
-    # FinIn application model roles (from app__UserRole)
-    - ADMIN
-    - EXEC
-    - PM
-    - RISK
-    - ANALYST
-    - TRADER
-    - ADVISOR
-    - CLIENT_SVC
-    - BILLING
-    - STEWARD
-    - ENG
-
+workspaceId: 48128c3b-4fdd-4e3f-9fcc-effc9c0d7421
 services:
+  auth:
+    enabled: true
+    customClaims:
+      app_version: 1.0.0
+    scopes:
+      - read:data
+      - write:data
+    password:
+      enabled: true
+    fabric:
+      enabled: true
+    allowedRedirectUris:
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+      - https://civic-fjord-880f3a0bd2-centralindia.webapp.fabricapps.net
   data:
     enabled: true
     dialect: mssql
-    path: ./data/schema.ts
+    path: .
     seedRoles: true
   functions:
     enabled: true
-    path: ./functions
-  frontend:
+    path: ./rayfin/functions
+    auth:
+      type: application
+    buildCommand: npm run build
+  staticHosting:
     enabled: true
-    path: ../frontend/dist
+    folder: frontend/dist
+    indexDocument: index.html
+    assetAccess: public
+  storage:
+    enabled: false

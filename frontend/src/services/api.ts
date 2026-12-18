@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../stores/auth';
+import { hasRayfin, rayfinApi } from './rayfin';
 
 export class ApiError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 
@@ -13,6 +14,7 @@ async function refresh(): Promise<boolean> {
 }
 
 export async function api<T = any>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
+  if (hasRayfin) return rayfinApi<T>(path, init);
   const token = useAuth.getState().access;
   const r = await fetch(`/api/v1${path}`, {
     ...init,

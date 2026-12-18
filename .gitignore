@@ -53,3 +53,8 @@ desktop.ini
 
 # Office lock files
 ~$*
+
+# Rayfin build/temp files
+rayfin/.temp/
+rayfin/.deployments.json
+rayfin/.lockfile.json
