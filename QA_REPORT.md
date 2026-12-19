@@ -20,10 +20,29 @@ False alarms investigated and cleared: positions "qty x price != MV" for 220 non
 `make reconcile` recomputes from the raw workbook and compares to what the app serves: 36+ checks, 0 FAIL, 1 WARN (`tests/reconcile/RECONCILIATION.md`). Covered: AUM (firm, history, per portfolio, components), allocations, weights = 100%, holdings MV, FX consistency, returns (weighted YTD, plausibility, annualised), fees, cash identities and roll-forward, clients, orders/trades logic, beta, benchmark-relative, orphans, duplicates, placeholders.
 
 ## Live Fabric test (https://close-stone-26323d9efe-centralindia.webapp.fabricapps.net)
-All 22 routes load for Admin; all 14 other roles (via the role switcher) loaded every sidebar module with no error states; PM/Trader/Advisor/Client Service are denied billing. The chat is rule-based and the chat suite is 16 live queries, not 150.
+All 22 routes load for Admin; all 14 other roles (via the role switcher) loaded every sidebar module with no error states; PM/Trader/Advisor/Client Service are denied billing. The chat is rule-based.
 
-## Not done in this pass (honest status)
-Playwright screenshots at 3 viewports, XSS/injection probing, a 150-query chatbot suite and the 3-pass fix loop beyond these fixes. Typecheck is clean; build and the existing E2E spec were not re-run here against the new snapshot.
+## Second pass (live Fabric app)
+| ID | Sev | Finding | Fix | Verified |
+|---|---|---|---|---|
+| QA-008 | Med | Chat "best/worst portfolios" ranked unfunded model portfolios (no AUM) among client portfolios | Rank funded portfolios only | Chat suite |
+| QA-009 | Med | "Which portfolios are most concentrated?" answered with total AUM | Match `concentrat` | Chat suite |
+| QA-010 | Med | Unknown portfolio code (PF9999) returned the firm-wide AUM, which is misleading | "Couldn't find portfolio X in your scope" | Chat suite |
+| QA-011 | Low | Unknown record URL said "Not available yet (needs warehouse tables)" | 404 "does not exist or is outside your scope" | Live |
+| QA-012 | Low | 2 sortable table headers with no accessible name; chat page had no h1 | aria-label; h1 | Live: 0 unnamed buttons on all pages, 1 h1 |
+| QA-013 | Low | Scenario Lab "Saved" column showed raw ISO timestamp | Formatted | Live |
+
+Tested and passing on the live app: every CSV/Excel export button on 14 pages (right row counts, no `undefined`/`NaN`); Scenario Lab run/save/list (2008 preset: -33.1% on PF1027); Portfolios filters (85 > 18 Balanced > 81 Active, search), compare (1M relative matches) and watchlist; phone (375px) and tablet (768px) layouts with no horizontal overflow on 18 routes; XSS payloads in the filter, chat, URL parameters and scenario name (none executed); accessibility basics (labels, names, alt, landmarks, lang).
+
+**Chatbot suite:** `tests/chatbot_test_cases.json`, 159 cases in 18 categories, expected values recomputed from the raw warehouse. Result: 159/159 on the live app (initial run 151/159; failures were the bugs above plus one over-strict test). Run `make chat URL=<app>`.
+
+## Known and not changed
+- `npm audit`: react-router (high; SPA client-side use, the advisory concerns framework/SSR mode) and echarts (moderate) need major upgrades; `npm audit fix` without `--force` changes nothing.
+- ~400 pre-existing `no-explicit-any` lint errors.
+- Page-level export buttons (Trading, Billing, Reports, Portfolios) use raw column names; table exports use readable labels.
+- 8 Open/Working orders past expiry in the source data.
+- Not covered: cross-browser (Chromium only), screen reader testing, load testing, the original Playwright spec.
+- The `askFinIn` Gemini function and `GEMINI_API_KEY` secret are deployed but unused (function calls need a signed-in user).
 
 ## Questions for owner
 1. Chatbot is now rule-based; connect an LLM (Gemini/Claude key via a Fabric function) for free-form questions?

@@ -368,5 +368,6 @@ export async function rayfinApi<T = any>(path: string, init: RequestInit = {}): 
 
   // Anything not backed by a Fabric table (securities, orders, ESG, clients, risk analytics, ...) fails clearly
   // instead of returning {} - pages call .map/.find on those fields and used to crash to a blank screen.
+  if (/^\/(portfolios|clients|accounts|securities|advisors)\/[^/]+/.test(route)) throw Object.assign(new Error('That record does not exist or is outside your scope.'), { status: 404 });
   throw Object.assign(new Error('This view needs warehouse tables that are not published to Fabric yet.'), { status: 501 });
 }

@@ -50,7 +50,7 @@ export function DataTable<T extends Record<string, any>>({ rows, cols, pageSize 
           <thead className="bg-ti-dark text-ti-light">
             <tr>{cols.map((c) => (
               <th key={c.key} scope="col" className={`whitespace-nowrap px-3 py-2.5 font-medium ${c.num ? 'text-right' : ''}`}>
-                <button className="inline-flex items-center gap-1 hover:text-gold" onClick={() => setSort(sort?.k === c.key ? { k: c.key, dir: sort.dir === 1 ? -1 : 1 } : { k: c.key, dir: -1 })}>
+                <button aria-label={c.label ? undefined : `Sort by ${c.key}`} className="inline-flex items-center gap-1 hover:text-gold" onClick={() => setSort(sort?.k === c.key ? { k: c.key, dir: sort.dir === 1 ? -1 : 1 } : { k: c.key, dir: -1 })}>
                   {c.label}{sort?.k === c.key && (sort.dir === 1 ? <ArrowUp size={12} /> : <ArrowDown size={12} />)}
                 </button>
               </th>))}

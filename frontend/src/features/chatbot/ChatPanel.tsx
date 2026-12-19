@@ -63,7 +63,7 @@ export function ChatPanel({ convo, compact }: { convo: Conversation; compact?: b
         {!convo.messages.length ? (
           <div className="mx-auto flex max-w-2xl flex-col items-center pt-6 text-center">
             <Orb size={compact ? 96 : 150} />
-            <h2 className={`mt-6 font-head font-semibold text-[#2A2D34] ${compact ? 'text-[19px]' : 'text-[26px]'}`}>What would you like to explore today?</h2>
+            {compact ? <h2 className="mt-6 font-head text-[19px] font-semibold text-[#2A2D34]">What would you like to explore today?</h2> : <h1 className="mt-6 font-head text-[26px] font-semibold text-[#2A2D34]">What would you like to explore today?</h1>}
             <p className="mt-2 text-[#3A3E47]">Your intelligent workspace for portfolio analytics, financial insights, and investment data.</p>
             <div className={`mt-6 grid w-full gap-2.5 ${compact ? '' : 'sm:grid-cols-2'}`}>
               {SUGGESTIONS.map((s, i) => { const I = icons[i]; return (

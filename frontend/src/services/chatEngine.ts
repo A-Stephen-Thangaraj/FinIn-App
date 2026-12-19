@@ -28,6 +28,9 @@ export async function answer(message: string): Promise<Reply> {
   // a specific portfolio, by code (PF1027, MOD-ESG) or by name
   const named = pfs.find((p: any) => q.includes(String(p.code).toLowerCase()) || q.includes(String(p.name).toLowerCase()));
 
+  const asked = message.match(/\b(?:pf|mod)-?[a-z0-9]*\d[a-z0-9]*\b/i)?.[0];
+  if (!named && asked) return { text: `I couldn't find a portfolio "${asked.toUpperCase()}" in the data available to your role. Try "Top 5 portfolios by AUM" to see valid codes.`, sources: [], follow_ups: FOLLOW.slice(0, 2) };
+
   if (named && has(q, 'holding', 'position', 'top holding', 'hold')) {
     const h = await get(`/portfolios/${named.id}/holdings`);
     const rows = top<any>(h.items, (x) => x.MarketValue, 10);
@@ -70,7 +73,7 @@ export async function answer(message: string): Promise<Reply> {
       visuals: [{ kind: 'donut', title: `Allocation by ${view.replace('_', ' ')}`, unit: 'currency', labels: rows.map((r: any) => r.name), series: [{ name: 'Value', data: rows.map((r: any) => r.value) }] }],
       sources: ['ims.FactPosition'], follow_ups: ['Analyze portfolio risk exposure.'] };
   }
-  if (has(q, 'risk', 'beta', 'concentration')) {
+  if (has(q, 'risk', 'beta', 'concentrat')) {
     { const d = mods('risk'); if (d) return d; }
     const r = await get('/risk'); const hi = top<any>(r.portfolios, (p) => p.top10, 5);
     return { text: `Most concentrated by top-10 holdings: ${hi.map((p: any) => `${p.code} ${p.top10.toFixed(1)}%`).join(', ')}. Highest beta: ${top<any>(r.portfolios, (p) => p.beta, 1).map((p: any) => `${p.code} ${p.beta.toFixed(2)}`)[0]}.`,
@@ -96,7 +99,8 @@ export async function answer(message: string): Promise<Reply> {
   if (has(q, 'benchmark', 'perform', 'return', 'ytd', 'top-perform', 'best', 'worst', 'investment')) {
     { const d = mods('performance'); if (d) return d; }
     const worst = has(q, 'worst', 'lowest', 'underperform');
-    const t = top<any>(pfs.filter((p: any) => p.ytd != null), (p) => (worst ? -p.ytd : p.ytd), 5);
+    // rank funded portfolios only: model portfolios carry no assets, so they are not 'investments' in the book
+    const t = top<any>(pfs.filter((p: any) => p.ytd != null && p.aum), (p) => (worst ? -p.ytd : p.ytd), 5);
     const p = await get('/performance');
     return { text: `AUM-weighted YTD return is ${pct(p.aggregate.Net_Ytd)}. ${worst ? 'Lowest' : 'Best'} YTD portfolios: ${t.map((x: any) => `${x.code} ${pct(x.ytd)}`).join(', ')}.`,
       visuals: [{ kind: 'bar', title: `${worst ? 'Lowest' : 'Top'} YTD returns (%)`, unit: 'percent', labels: t.map((x: any) => x.code), series: [{ name: 'YTD', data: t.map((x: any) => Number(x.ytd.toFixed(2))) }] }],

@@ -220,7 +220,7 @@ export default function ScenarioLab() {
                 {detail === 'How it is calculated' && <ul className="list-disc space-y-1.5 pl-5 text-[12.5px] text-ti-satin">{[...r.assumptions, ...(r.metrics?.notes ?? [])].map((a: string) => <li key={a}>{a}</li>)}
                   <li>The example buttons only fill in the sliders; they are illustrations, not forecasts.</li></ul>}
                 {detail === 'Saved scenarios' && <Q q={saved}>{(d) => <DataTable search={false} rows={d.map((x) => ({ ...x, ...JSON.parse(x.result_json) }))} cols={[{ key: 'name', label: 'Name' }, { key: 'portfolio_code', label: 'Portfolio' },
-                  { key: 'pnl', label: 'Gain / loss', num: true, render: (x: any) => <span className={tone(x.pnl)}>{money(x.pnl)}</span> }, { key: 'pnl_pct', label: '%', num: true, render: (x: any) => pct(x.pnl_pct) }, { key: 'created_at', label: 'Saved' }]} />}</Q>}
+                  { key: 'pnl', label: 'Gain / loss', num: true, render: (x: any) => <span className={tone(x.pnl)}>{money(x.pnl)}</span> }, { key: 'pnl_pct', label: '%', num: true, render: (x: any) => pct(x.pnl_pct) }, { key: 'created_at', label: 'Saved', render: (x: any) => x.created_at ? new Date(x.created_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '' }]} />}</Q>}
               </Card>
             </>);
           }}</Q>
