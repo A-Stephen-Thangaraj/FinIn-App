@@ -85,7 +85,7 @@ export function ChatPanel({ convo, compact }: { convo: Conversation; compact?: b
             className="max-h-40 min-h-[38px] flex-1 resize-none bg-transparent px-2 py-2 text-[#2A2D34] outline-none placeholder:text-[#6E737E]" />
           <button aria-label="Send message" onClick={() => send()} disabled={!text.trim() || typing} className="grid h-9 w-9 place-items-center rounded-lg bg-[#2A2D34] text-[#F4F3EF] transition-colors hover:bg-[#1C1E20] disabled:opacity-40"><Send size={16} /></button>
         </div>
-        <p className="mt-2 text-center text-[11px] text-[#6E737E]">Answered by Google Gemini · your question and the data needed to answer it are sent to Google · check important figures</p>
+        <p className="mt-2 text-center text-[11px] text-[#6E737E]">Summary from your Fabric SQL warehouse · conversational answers are not enabled yet · check important figures</p>
       </div>
     </div>
   );

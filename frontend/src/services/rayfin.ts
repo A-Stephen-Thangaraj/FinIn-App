@@ -71,8 +71,9 @@ export async function rayfinApi<T = any>(path: string, init: RequestInit = {}): 
   const aumByCode = new Map<string, any>(aumAtDate.map((a: any) => [a.portfolioCode, a]));
 
   if (route === '/dashboard/filters') {
-    const strategies = [...new Set(w.portfolios.map((p: any) => p.strategyName).filter(Boolean))].sort();
-    return { dates, strategies, groups: [] } as T;
+    const strategies = [...new Set<string>(w.portfolios.map((p: any) => p.strategyName).filter(Boolean))].sort().map((x) => ({ code: x, name: x }));
+    const groups = [...new Set(w.portfolios.map((p: any) => p.portfolioType).filter(Boolean))].sort().map((g) => ({ code: g, name: g }));
+    return { dates, strategies, groups } as T;
   }
 
   if (route === '/dashboard/overview') {
@@ -125,27 +126,47 @@ export async function rayfinApi<T = any>(path: string, init: RequestInit = {}): 
     return [] as T;
   }
 
+  const watchKey = 'finin-watchlist';
+  const readWatch = (): number[] => { try { return JSON.parse(localStorage.getItem(watchKey) || '[]'); } catch { return []; } };
+
+  const watchMatch = route.match(/^\/portfolios\/(\d+)\/watch$/);
+  if (watchMatch && init.method === 'POST') {
+    const id = Number(watchMatch[1]); const cur = readWatch();
+    const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+    localStorage.setItem(watchKey, JSON.stringify(next));
+    return { watched: next.includes(id) } as T;
+  }
+
   if (route === '/portfolios') {
-    const items = w.portfolios.map((p: any) => {
-      const a = aumByCode.get(p.portfolioCode);
-      const pr = perfByKey.get(Number(p.portfolioKey));
-      return {
-        id: p.portfolioKey,
-        code: p.portfolioCode,
-        name: p.longName,
-        type: p.portfolioType,
-        strategy_name: p.strategyName ?? 'Core',
-        benchmark_name: p.benchmarkName ?? 'N/A',
-        status: p.isActive ? 'Active' : 'Inactive',
-        aum: a ? Number(a.totalAum || 0) : 0,
-        cash: a ? Number(a.cashAum || 0) : 0,
-        ytd: pr?.netYtd ?? null,
-        m1: pr?.net1Month ?? null,
-        bm1: null,
-        relative: pr?.net1Month ?? null,
-        holdings: w.positions.filter((pos: any) => Number(pos.portfolioKey) === Number(p.portfolioKey)).length,
-      };
-    });
+    const watched = new Set(readWatch());
+    const strategy = qs.get('strategy'); const status = qs.get('status'); const group = qs.get('group');
+    const items = w.portfolios
+      .filter((p: any) => (!strategy || p.strategyName === strategy) && (!group || p.portfolioType === group) && (!status || (p.isActive ? 'Active' : 'Inactive') === status))
+      .map((p: any) => {
+        const a = aumByCode.get(p.portfolioCode);
+        const pr = perfByKey.get(Number(p.portfolioKey));
+        const aum = a ? Number(a.totalAum || 0) : null;
+        const cash = a ? Number(a.cashAum || 0) : null;
+        return {
+          id: p.portfolioKey,
+          code: p.portfolioCode,
+          name: p.longName,
+          type: p.portfolioType,
+          strategy_name: p.strategyName ?? 'Core',
+          grp: p.portfolioType ?? '',
+          benchmark_name: p.benchmarkName ?? 'N/A',
+          status: p.isActive ? 'Active' : 'Inactive',
+          aum,
+          cash,
+          cash_pct: aum && cash != null ? (cash / aum) * 100 : null,
+          ytd: pr?.netYtd ?? null,
+          m1: pr?.net1Month ?? null,
+          bm1: null,
+          relative: null,
+          holdings: w.positions.filter((pos: any) => Number(pos.portfolioKey) === Number(p.portfolioKey)).length,
+          watched: watched.has(Number(p.portfolioKey)),
+        };
+      });
     return { as_of: asOf, items } as T;
   }
 
@@ -174,7 +195,7 @@ export async function rayfinApi<T = any>(path: string, init: RequestInit = {}): 
           IsActive: p?.isActive ?? true,
           BenchMarkName: p?.benchmarkName ?? 'N/A',
           CustodianName: 'Institutional Custody',
-          InceptionDate: pfAum[0]?.date ?? asOf,
+          InceptionDate: pfAum[0]?.date ?? null,
         },
         aum_history: pfAum,
         sub_portfolios: [],
@@ -219,6 +240,8 @@ export async function rayfinApi<T = any>(path: string, init: RequestInit = {}): 
         sector: [{ name: 'Diversified', value: tot }],
         country: [{ name: 'United States', value: tot }],
         currency: [{ name: 'USD', value: tot }],
+        sub_asset_class: [],
+        model_allocation: [],
       } as T;
     }
 
@@ -230,44 +253,104 @@ export async function rayfinApi<T = any>(path: string, init: RequestInit = {}): 
           Net_Ytd: pfPerf?.netYtd ?? null,
           Net_1_Month: pfPerf?.net1Month ?? null,
           Net_12_Month: pfPerf?.net12Month ?? null,
+          BenchMarkName: p?.benchmarkName ?? null,
         },
+        methodology: 'Net returns from FactAUM_Performance. Benchmark and longer-period returns are not published to Fabric yet.',
         benchmark: {},
+        benchmark_history: [],
+        securities: [],
       } as T;
     }
 
     if (sub === 'risk') {
-      return { metrics: {}, top10_concentration: 0, sectors: [] } as T;
+      throw Object.assign(new Error('Risk analytics need warehouse tables that are not published to Fabric yet.'), { status: 501 });
     }
 
     if (sub === 'transactions') {
-      return { items: [] } as T;
+      return [] as T;
     }
   }
 
   if (route === '/cash') {
+    const day = (c: any) => String(c.asOfDate).slice(0, 10);
+    const byDate = new Map<string, any>();
+    for (const c of w.cash) {
+      const cur = byDate.get(day(c)) ?? { date: day(c), total: 0, available: 0, settled: 0, unsettled: 0, cash_in: 0, cash_out: 0, net: 0 };
+      cur.total += Number(c.closingBalance || 0);
+      cur.available += Number(c.availableCashBalance || 0);
+      cur.settled += Number(c.availableCashBalance || 0);
+      cur.unsettled += Math.max(0, Number(c.closingBalance || 0) - Number(c.availableCashBalance || 0));
+      byDate.set(day(c), cur);
+    }
+    const history = [...byDate.values()].sort((x, y) => x.date.localeCompare(y.date));
+    const latest = history.at(-1)?.date ?? asOf;
     return {
-      as_of: asOf,
-      history: [],
-      portfolios: w.portfolios.slice(0, 20).map((p: any) => {
-        const rows = w.cash.filter((c: any) => Number(c.portfolioKey) === Number(p.portfolioKey));
-        const balance = rows.reduce((s: number, c: any) => s + Number(c.closingBalance || 0), 0);
-        return { code: p.portfolioCode, name: p.longName, balance };
-      }),
+      as_of: latest,
+      note: 'Balances from FactCash_Balances. Cash in/out and FX rates are not published to Fabric.',
+      history,
+      fx: [],
+      portfolios: w.portfolios.map((p: any) => {
+        const rows = w.cash.filter((c: any) => Number(c.portfolioKey) === Number(p.portfolioKey) && day(c) === latest);
+        if (!rows.length) return null;
+        const balance = rows.reduce((t: number, c: any) => t + Number(c.closingBalance || 0), 0);
+        const available = rows.reduce((t: number, c: any) => t + Number(c.availableCashBalance || 0), 0);
+        return { id: p.portfolioKey, code: p.portfolioCode, name: p.longName, currency: 'USD', balance, available, unsettled: Math.max(0, balance - available), net: null };
+      }).filter(Boolean),
     } as T;
   }
 
   if (route === '/billing') {
+    const month = (b: any) => String(b.invoiceDate).slice(0, 7);
+    const sum = (rows: any[], k: (b: any) => string, v: (b: any) => number) => {
+      const m = new Map<string, { name: string; value: number; n: number }>();
+      for (const r of rows) { const key = k(r) || 'Unspecified'; const cur = m.get(key) ?? { name: key, value: 0, n: 0 }; cur.value += v(r); cur.n++; m.set(key, cur); }
+      return [...m.values()].sort((x, y) => y.value - x.value);
+    };
+    const amt = (b: any) => Number(b.invoiceAmount || 0);
+    const monthly = sum(w.billing, month, amt).map((m) => ({ month: m.name, amount: m.value, taxes: 0, discounts: 0, adjustments: 0 })).sort((x, y) => x.month.localeCompare(y.month));
     return {
-      monthly: [],
-      by_portfolio: [],
-      by_component: [],
-      status: [],
-      items: w.billing.slice(0, 50),
+      monthly,
+      status: sum(w.billing, (b) => b.invoiceStatus, amt),
+      by_component: sum(w.billing, (b) => b.feeComponent, amt),
+      by_profile: [],
+      by_portfolio: sum(w.billing, (b) => b.portfolioCode, amt).map((x) => ({ code: x.name, amount: x.value })),
+      invoices: w.billing.map((b: any) => ({
+        Invoice_Number: b.invoiceNumber, Invoice_Date: b.invoiceDate, Portfolio_Code: b.portfolioCode, Billing_Group_Name: null, Billing_Profile_Name: null,
+        Fee_Component: b.feeComponent, Market_Value: null, Discount_Amount: 0, Taxes: 0, Invoice_Amount: amt(b), Invoice_Status: b.invoiceStatus,
+      })),
+      profiles: [],
     } as T;
   }
 
-  if (route === '/admin/users' || route === '/admin/access') {
-    return { users: w.users, roles: w.roles } as T;
+  if (route === '/admin/users') {
+    return w.users.map((u: any) => ({
+      DisplayName: u.displayName, UserPrincipalName: u.userPrincipalName, RoleCode: u.roleCode, IsActive: u.isActive,
+      portfolio_scopes: null, advisor_maps: null, book_scopes: null, NextAccessReviewDate: null,
+    })) as T;
+  }
+
+  if (route === '/admin/roles') {
+    const parse = (j: string) => { try { const v = JSON.parse(j); return Array.isArray(v) ? v : []; } catch { return []; } };
+    const matrix: Record<string, string[]> = {};
+    for (const r of w.roles) for (const m of parse(r.modulesJson)) (matrix[m] ??= []).push(r.code);
+    return { roles: w.roles.map((r: any) => r.code), matrix } as T;
+  }
+
+  if (route === '/performance') {
+    const keys = ['Net_Mtd', 'Net_Qtd', 'Net_Ytd', 'Net_1_Month', 'Net_12_Month'];
+    const rows = w.perf.map((p: any) => {
+      const pf = w.portfolios.find((x: any) => Number(x.portfolioKey) === Number(p.portfolioKey));
+      return { PortfolioKey: p.portfolioKey, PortfolioCode: pf?.portfolioCode ?? `PF${p.portfolioKey}`, LongName: pf?.longName ?? `Portfolio ${p.portfolioKey}`,
+        Net_Mtd: p.netMtd, Net_Qtd: p.netQtd, Net_Ytd: p.netYtd, Net_1_Month: p.net1Month, Net_12_Month: p.net12Month, aum: Number(aumByCode.get(pf?.portfolioCode)?.totalAum || 0) };
+    });
+    const aggregate: Record<string, number | null> = {};
+    for (const k of keys) {
+      const have = rows.filter((r: any) => r[k] != null);
+      const wsum = have.reduce((t: number, r: any) => t + r.aum, 0);
+      aggregate[k] = have.length ? (wsum ? have.reduce((t: number, r: any) => t + r[k] * r.aum, 0) / wsum : have.reduce((t: number, r: any) => t + Number(r[k]), 0) / have.length) : null;
+    }
+    return { aggregate, methodology: 'Net returns from FactAUM_Performance. Aggregates are AUM-weighted where AUM exists, otherwise a simple average. Periods beyond 12 months are not published.',
+      portfolios: rows, share_classes: [], attribution: [], best: [], worst: [], peers: [] } as T;
   }
 
   if (route === '/ai/chat' && init.method === 'POST') {
@@ -287,5 +370,7 @@ export async function rayfinApi<T = any>(path: string, init: RequestInit = {}): 
     } as T;
   }
 
-  return {} as T;
+  // Anything not backed by a Fabric table (securities, orders, ESG, clients, risk analytics, ...) fails clearly
+  // instead of returning {} - pages call .map/.find on those fields and used to crash to a blank screen.
+  throw Object.assign(new Error('This view needs warehouse tables that are not published to Fabric yet.'), { status: 501 });
 }

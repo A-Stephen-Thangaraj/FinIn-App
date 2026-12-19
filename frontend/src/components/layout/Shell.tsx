@@ -7,6 +7,7 @@ import { ChatDrawer } from '../../features/chatbot/FinInAI';
 import { flatNav } from './nav';
 import { useUi } from '../../stores/auth';
 import { Loading } from '../common/ui';
+import { PageBoundary } from '../common/PageBoundary';
 
 export function Shell() {
   const loc = useLocation(); const [mobile, setMobile] = useState(false); const visit = useUi((s) => s.visit);
@@ -23,7 +24,7 @@ export function Shell() {
         <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
           <motion.div key={loc.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28 }} className="mx-auto max-w-[1600px]">
             {/* Page-level Suspense: loading a page shows a spinner here instead of blanking the whole app. */}
-            <Suspense fallback={<Loading />}><Outlet /></Suspense></motion.div>
+            <PageBoundary key={loc.pathname}><Suspense fallback={<Loading />}><Outlet /></Suspense></PageBoundary></motion.div>
         </main>
       </div>
       <ChatDrawer />

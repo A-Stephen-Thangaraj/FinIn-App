@@ -56,10 +56,11 @@ export function Loading({ rows = 3 }: { rows?: number }) {
 }
 export function ErrorState({ error }: { error: any }) {
   const denied = error?.status === 403;
+  const unavailable = error?.status === 501;
   return (
     <div className="card flex items-center gap-3 p-6 text-ti-light" role="alert">
       <AlertTriangle className={denied ? 'text-warn' : 'text-neg'} />
-      <div><p className="font-medium">{denied ? 'Access restricted' : 'Could not load data'}</p><p className="text-[12px] text-ti-brushed">{error?.message}</p></div>
+      <div><p className="font-medium">{denied ? 'Access restricted' : unavailable ? 'Not available yet' : 'Could not load data'}</p><p className="text-[12px] text-ti-brushed">{error?.message}</p></div>
     </div>
   );
 }
