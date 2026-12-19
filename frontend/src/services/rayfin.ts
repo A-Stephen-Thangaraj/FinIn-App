@@ -1,3 +1,5 @@
+import { snapshotApi } from './snapshot';
+
 const baseUrl = import.meta.env.VITE_RAYFIN_API_URL as string | undefined;
 const publishableKey = import.meta.env.VITE_RAYFIN_PUBLISHABLE_KEY as string | undefined;
 
@@ -57,6 +59,11 @@ export async function rayfinApi<T = any>(path: string, init: RequestInit = {}): 
     return (useAuth.getState().user ?? PUBLIC_USER) as T;
   }
   const qs = new URLSearchParams(queryStr);
+  // Everything except live Fabric role/user tables and the chat summary is served from the exported workbook snapshot.
+  if (!['/admin/users', '/admin/roles', '/ai/chat'].includes(route)) {
+    const snap = await snapshotApi(route, qs, init);
+    if (snap !== undefined) return snap as T;
+  }
   const w = await loadWarehouse();
 
   const dates = [...new Set<string>(w.aum.map((a: any) => String(a.effectiveDate).slice(0, 10)))].sort().reverse();

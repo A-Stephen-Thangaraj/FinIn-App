@@ -5,10 +5,12 @@ import { TopSearch } from './CommandPalette';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth, useUi } from '../../stores/auth';
 import { flatNav } from './nav';
+import { useQueryClient } from '@tanstack/react-query';
+import { ROLES } from '../../stores/roles';
 import { api, useApi } from '../../services/api';
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
-  const { user, logout } = useAuth();
+  const { user, logout, setRole } = useAuth(); const qc = useQueryClient();
   const { setChat } = useUi();
   const loc = useLocation(); const nav = useNavigate();
   const [bell, setBell] = useState(false); const [menu, setMenu] = useState(false);
@@ -75,6 +77,11 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         <AnimatePresence>{menu && (
           <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute right-0 z-50 mt-2 w-56 rounded-card border border-[#2A2D34]/10 bg-white p-2 text-[#2A2D34] shadow-[0_16px_40px_-12px_rgba(42,45,52,.35)]">
             <div className="px-2 py-1.5 text-[12px] text-ti-brushed">{user?.email}</div>
+            <label className="block px-2 py-1.5 text-[12px] text-ti-brushed">View as role
+              <select aria-label="View as role" className="input mt-1 w-full py-1.5 text-[13px] text-[#2A2D34]" value={user?.role ?? 'Admin'}
+                onChange={(e) => { setRole(e.target.value); qc.clear(); setMenu(false); nav('/'); }}>
+                {ROLES.map((r) => <option key={r.code} value={r.code}>{r.name} ({r.code})</option>)}
+              </select></label>
             <Link to="/settings" onClick={() => setMenu(false)} className="block rounded-btn px-2 py-2 hover:bg-hover">Settings</Link>
             <button className="flex w-full items-center gap-2 rounded-btn px-2 py-2 text-left hover:bg-hover"
               onClick={async () => { await api('/auth/logout', { method: 'POST' }).catch(() => 0); logout(); nav('/login'); }}><LogOut size={14} />Sign out</button>

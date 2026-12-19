@@ -58,3 +58,4 @@ desktop.ini
 rayfin/.temp/
 rayfin/.deployments.json
 rayfin/.lockfile.json
+frontend/public/snapshot/

@@ -1,10 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { ROLES } from './roles';
 
 export type User = { id: number; email: string; name: string; role: string; role_name: string; modules: string[]; trader_code?: string };
 
 type AuthState = {
   access?: string; refresh?: string; user?: User;
+  setRole: (code: string) => void;
   setSession: (a: string, r: string, u: User) => void; setAccess: (a: string) => void; logout: () => void;
 };
 
@@ -27,6 +29,10 @@ export const PUBLIC_USER: User = {
 export const useAuth = create<AuthState>()(persist((set) => ({
   access: 'rayfin-public',
   user: PUBLIC_USER,
+  setRole: (code) => {
+    const r = ROLES.find((x) => x.code === code); if (!r) return;
+    set({ user: { id: 0, email: `${code.toLowerCase()}@finin.example`, name: `${r.name} (demo)`, role: r.code, role_name: r.name, modules: r.modules } });
+  },
   setSession: (access, refresh, user) => set({ access, refresh, user }),
   setAccess: (access) => set({ access }),
   logout: () => set({ access: 'rayfin-public', refresh: undefined, user: PUBLIC_USER }),
