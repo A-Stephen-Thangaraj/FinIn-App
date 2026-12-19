@@ -31,14 +31,14 @@ export const useAuth = create<AuthState>()(persist((set) => ({
   user: PUBLIC_USER,
   setRole: (code) => {
     const r = ROLES.find((x) => x.code === code); if (!r) return;
-    set({ user: { id: 0, email: `${code.toLowerCase()}@finin.example`, name: `${r.name} (demo)`, role: r.code, role_name: r.name, modules: r.modules } });
+    set({ user: { id: 0, email: `${code.toLowerCase()}@finin.example`, name: r.name, role: r.code, role_name: r.name, modules: r.modules } });
   },
   setSession: (access, refresh, user) => set({ access, refresh, user }),
   setAccess: (access) => set({ access }),
   logout: () => set({ access: 'rayfin-public', refresh: undefined, user: PUBLIC_USER }),
 }), {
   name: 'finin-auth',
-  version: 2,
+  version: 3,
   migrate: () => ({ access: 'rayfin-public', user: PUBLIC_USER }),
 }));
 
