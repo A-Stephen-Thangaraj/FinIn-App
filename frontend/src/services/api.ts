@@ -37,5 +37,10 @@ export function useApi<T = any>(path: string | null) {
 export async function download(name: string, fmt: 'csv' | 'xlsx') {
   const [{ exportRows }, { saveRows }] = await Promise.all([import('./snapshot'), import('./exporter')]);
   const rows: Record<string, unknown>[] = await exportRows(name);
-  saveRows(name, rows.length ? Object.keys(rows[0]) : [], rows, fmt);
+  // readable headers; internal surrogate keys / ids are not useful in a business export
+  const keys = (rows.length ? Object.keys(rows[0]) : []).filter((k) => !/(^|_)(id|key)$|[a-z]Key$|^Parent_|^Created_By$|^Updated_(By|Date)$/i.test(k) || /^(Invoice|Order|Trade)_Id$/i.test(k));
+  const ALIAS: Record<string, string> = { grp: 'Group', aum: 'AUM', ytd: 'YTD return (%)', m1: '1M return (%)', bm1: '1M benchmark return (%)', relative: '1M relative to benchmark (%)', cash_pct: 'Cash (%)', strategy: 'Strategy code', strategy_name: 'Strategy', benchmark: 'Benchmark code', benchmark_name: 'Benchmark', watched: 'On watchlist' };
+  const label = (k: string) => ALIAS[k] ?? k.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\bpct\b/i, '%').replace(/^./, (c) => c.toUpperCase());
+  const nice = rows.map((r) => Object.fromEntries(keys.map((k) => [label(k), r[k]])));
+  saveRows(name, keys.map(label), nice, fmt);
 }

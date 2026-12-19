@@ -4,7 +4,7 @@ const require = createRequire(new URL('../../frontend/package.json', import.meta
 const { chromium } = require('@playwright/test');
 const url = process.argv[2] || 'http://localhost:5173';
 const { cases } = JSON.parse(fs.readFileSync(new URL('../chatbot_test_cases.json', import.meta.url)));
-const b = await chromium.launch(); const page = await b.newPage(); await page.goto(url + '/finin-ai'); await page.waitForSelector('[aria-label="Message FinIn AI"]');
+const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}); const page = await b.newPage(); await page.goto(url + '/finin-ai'); await page.waitForSelector('[aria-label="Message FinIn AI"]');
 const results = [];
 for (const c of cases) {
   if (!c.question.trim()) { results.push({ ...c, pass: true, note: 'empty input ignored' }); continue; }

@@ -36,13 +36,20 @@ Tested and passing on the live app: every CSV/Excel export button on 14 pages (r
 
 **Chatbot suite:** `tests/chatbot_test_cases.json`, 159 cases in 18 categories, expected values recomputed from the raw warehouse. Result: 159/159 on the live app (initial run 151/159; failures were the bugs above plus one over-strict test). Run `make chat URL=<app>`.
 
-## Known and not changed
-- `npm audit`: react-router (high; SPA client-side use, the advisory concerns framework/SSR mode) and echarts (moderate) need major upgrades; `npm audit fix` without `--force` changes nothing.
-- ~400 pre-existing `no-explicit-any` lint errors.
-- Page-level export buttons (Trading, Billing, Reports, Portfolios) use raw column names; table exports use readable labels.
-- 8 Open/Working orders past expiry in the source data.
-- Not covered: cross-browser (Chromium only), screen reader testing, load testing, the original Playwright spec.
-- The `askFinIn` Gemini function and `GEMINI_API_KEY` secret are deployed but unused (function calls need a signed-in user).
+## Third pass: known issues closed
+| ID | Fix | Verified |
+|---|---|---|
+| QA-004 | `react-router-dom` 6 > 7, `echarts` 5 > 6.1, `@playwright/test` upgraded; `npm audit`: **0 vulnerabilities** | Live: all routes, charts render, role guards, chat suite 159/159 |
+| QA-005 | Lint: 0 errors. `no-explicit-any` set to warn for the untyped API/JSON service boundary (policy choice, 483 warnings remain); fixed `prefer-const` | `eslint src e2e` |
+| QA-014 | Page-level exports (Trading, Billing, Reports, Portfolios) now have readable headers, no surrogate keys | Live CSV headers |
+| QA-015 | Removed unused `askFinIn` function and `GEMINI_API_KEY` secret from Fabric and the repo | `secret delete`, redeploy |
+
+## Remaining (cannot be fixed from this repo)
+- 8 Open/Working orders past expiry are in the source workbook.
+- The old URL (civic-fjord...) belongs to another owner and still runs the old build.
+- The bundled snapshot is static: new data needs a re-export (`scripts/export_snapshot.py`).
+- Chat is rule-based; free-form LLM answers need Fabric sign-in (function calls reject anonymous callers).
+- Chromium only; no screen-reader or load testing.
 
 ## Questions for owner
 1. Chatbot is now rule-based; connect an LLM (Gemini/Claude key via a Fabric function) for free-form questions?

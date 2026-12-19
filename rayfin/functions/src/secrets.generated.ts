@@ -20,10 +20,7 @@
  * never written to disk.
  */
 
-declare module '@microsoft/fabric-user-data-functions' {
-  interface RayfinSecretRegistry {
-    GEMINI_API_KEY: string;
-  }
-}
+// No secrets are declared in rayfin.yml, so the registry stays empty and
+// ctx.Secrets exposes nothing.
 
 export {};

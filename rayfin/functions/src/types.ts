@@ -21,8 +21,4 @@ export type AppFunctionsSchema = {
     input: { firstName: string; lastName: string };
     output: string;
   };
-  askFinIn: {
-    input: { question: string; data: string };
-    output: string;
-  };
 };

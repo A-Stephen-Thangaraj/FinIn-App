@@ -57,7 +57,7 @@ function scenario(inp: any, b: any) {
   const { rows, risk } = inp;
   const shocks = b.sector_shocks ?? {};
   const total = rows.reduce((s: number, r: any) => s + (r.MarketValue || 0), 0);
-  let scale: Record<string, number> = {};
+  const scale: Record<string, number> = {};
   if (b.allocation) {
     const cur = Object.fromEntries(groupMv(rows, 'AssetClassGroup').map((g) => [g.name, g.value]));
     for (const k of Object.keys(b.allocation)) if (cur[k]) scale[k] = ((b.allocation[k] / 100) * total) / cur[k];
