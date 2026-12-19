@@ -8,12 +8,11 @@ import { useSearchParams } from 'react-router-dom';
 import Performance from '../performance/Performance';
 import { DataTable } from '../../components/common/DataTable';
 import { money, num, pct, tone, date } from '../../services/format';
-import { useAuth } from '../../stores/auth';
 import { Compare } from './Compare';
 
 export default function Portfolios() {
   const nav = useNavigate(); const qc = useQueryClient();
-  const canExport = useAuth((s) => s.user?.modules.includes('export'));
+ 
   const [f, setF] = useState({ strategy: '', group: '', status: '' }); const [watch, setWatch] = useState(false);
   const [pick, setPick] = useState<number[]>([]); const [cmp, setCmp] = useState(false);
   const [sp, setSp] = useSearchParams(); const tab = sp.get('tab') === 'performance' ? 'Performance' : 'Portfolios';
@@ -42,7 +41,7 @@ export default function Portfolios() {
             <Select label="Status" value={f.status} onChange={(v) => setF({ ...f, status: v })} options={[{ code: 'Active', name: 'Active' }, { code: 'Inactive', name: 'Inactive' }]} /></>)}
           <button className={watch ? 'btn-primary self-end' : 'btn-secondary self-end'} onClick={() => setWatch(!watch)}><Star size={14} />Watchlist</button>
           <button className="btn-outline self-end" disabled={pick.length < 2} onClick={() => setCmp(true)}><GitCompare size={14} />Compare ({pick.length})</button>
-          {canExport && <button className="btn-secondary self-end" onClick={() => download('portfolios', 'xlsx')}><Download size={14} />Excel</button>}
+          {<button className="btn-secondary self-end" onClick={() => download('portfolios', 'xlsx')}><Download size={14} />Excel</button>}
         </>} />
       <Tabs tabs={['Portfolios', 'Performance']} value={tab} onChange={(t) => setSp(t === 'Performance' ? { tab: 'performance' } : {})} />
       {tab === 'Performance' ? <Performance embedded /> : <>

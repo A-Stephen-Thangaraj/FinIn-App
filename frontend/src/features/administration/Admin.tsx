@@ -23,8 +23,6 @@ export function Access() {
           <tbody>
             {/* Sidebar pages only; API-only keys (insights, performance) are not modules. */}
             {flatNav.map((n) => <MatrixRow key={n.m} label={n.label} allowed={r.matrix[n.m] ?? []} roles={r.roles} />)}
-            <tr className="border-t border-ti-gun"><td colSpan={r.roles.length + 1} className="px-3 pb-1 pt-3 font-medium text-ti-satin">Actions</td></tr>
-            <MatrixRow label="Data export" allowed={r.matrix.export ?? []} roles={r.roles} />
           </tbody></table></div>)}</Q></Card>
       <Card title="Users"><Q q={users}>{(d) => <DataTable rows={d} cols={[{ key: 'DisplayName', label: 'Name' }, { key: 'UserPrincipalName', label: 'Email' }, { key: 'RoleCode', label: 'Role' },
         { key: 'portfolio_scopes', label: 'Portfolio scopes', num: true }, { key: 'advisor_maps', label: 'Advisor maps', num: true }, { key: 'book_scopes', label: 'Book scopes', num: true },

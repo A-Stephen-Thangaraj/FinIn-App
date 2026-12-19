@@ -18,7 +18,6 @@ const cell = (v: any) => (v == null ? 'N/A' : typeof v === 'number' ? (Number.is
 
 export default function Reports() {
   const mods = useAuth((s) => s.user?.modules ?? []);
-  const canExport = mods.includes('export');
   const tabs = EXPORTS.filter(([, , m]) => mods.includes(m));
   const [tab, setTab] = useState<string>(tabs[0]?.[1] ?? '');
   const cur = tabs.find((t) => t[1] === tab) ?? tabs[0];
@@ -27,7 +26,7 @@ export default function Reports() {
       <PageHeader title="Reports" sub="Authorised data registers; every export is audit-logged."
         actions={cur && <>
           <button className="btn-secondary print:hidden" onClick={() => window.print()}><Printer size={14} />Print</button>
-          {canExport && <><button className="btn-secondary print:hidden" onClick={() => download(cur[0], 'csv')}><Download size={14} />CSV</button>
+          {<><button className="btn-secondary print:hidden" onClick={() => download(cur[0], 'csv')}><Download size={14} />CSV</button>
             <button className="btn-primary print:hidden" onClick={() => download(cur[0], 'xlsx')}><Download size={14} />Excel</button></>}
         </>} />
       {cur ? <>

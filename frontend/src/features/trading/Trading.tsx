@@ -6,18 +6,17 @@ import { Badge, Card, PageHeader, Q, Tabs } from '../../components/common/ui';
 import { DataTable } from '../../components/common/DataTable';
 import { Bars } from '../../components/charts/Chart';
 import { money, num, date } from '../../services/format';
-import { useAuth } from '../../stores/auth';
 
 const STATUSES = ['All', 'Open', 'Working', 'Partially Filled', 'Filled', 'Cancelled', 'Rejected'];
 
 export default function Trading() {
   const [tab, setTab] = useState('Orders'); const [status, setStatus] = useState('All'); const [sel, setSel] = useState<number | null>(null);
-  const canExport = useAuth((s) => s.user?.modules.includes('export'));
+ 
   const orders = useApi<any>(`/orders${status !== 'All' ? `?status=${encodeURIComponent(status)}` : ''}`);
   const trades = useApi<any>('/trades');
   return (
     <div>
-      <PageHeader title="Trading & Orders" sub="Monitoring and analytics only: no live trading or broker connectivity." actions={canExport && <button className="btn-secondary" onClick={() => download('orders', 'csv')}><Download size={14} />CSV</button>} />
+      <PageHeader title="Trading & Orders" sub="Monitoring and analytics only: no live trading or broker connectivity." actions={<button className="btn-secondary" onClick={() => download('orders', 'csv')}><Download size={14} />CSV</button>} />
       <Tabs tabs={['Orders', 'Trades', 'Brokers & costs']} value={tab} onChange={setTab} />
       {sel && <OrderTimeline id={sel} onClose={() => setSel(null)} />}
       {tab === 'Orders' && <Q q={orders}>{(d) => (<>

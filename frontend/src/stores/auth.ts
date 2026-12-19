@@ -14,7 +14,7 @@ const ALL_MODULES = [
   'dashboard', 'insights', 'portfolios', 'performance', 'benchmarks', 'securities',
   'scenarios', 'glossary', 'finin-ai', 'reports', 'settings',
   'risk', 'cash', 'esg', 'trading', 'clients', 'advisors',
-  'billing', 'catalog', 'quality', 'access', 'audit', 'export',
+  'billing', 'catalog', 'quality', 'access', 'audit',
 ];
 
 export const PUBLIC_USER: User = {

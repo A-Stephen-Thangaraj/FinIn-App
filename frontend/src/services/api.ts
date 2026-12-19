@@ -35,20 +35,7 @@ export function useApi<T = any>(path: string | null) {
 }
 
 export async function download(name: string, fmt: 'csv' | 'xlsx') {
-  const { exportRows } = await import('./snapshot');
+  const [{ exportRows }, { saveRows }] = await Promise.all([import('./snapshot'), import('./exporter')]);
   const rows: Record<string, unknown>[] = await exportRows(name);
-  const cols = rows.length ? Object.keys(rows[0]) : [];
-  const cell = (v: unknown) => (v == null ? '' : String(v));
-  let blob: Blob, file: string;
-  if (fmt === 'csv') {
-    const esc = (v: unknown) => `"${cell(v).replace(/"/g, '""')}"`;
-    blob = new Blob([[cols.map(esc).join(','), ...rows.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\n')], { type: 'text/csv' }); file = `${name}.csv`;
-  } else {
-    // Excel opens an HTML table saved as .xls
-    const h = (v: unknown) => cell(v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    blob = new Blob([`<table><tr>${cols.map((c) => `<th>${h(c)}</th>`).join('')}</tr>${rows.map((r) => `<tr>${cols.map((c) => `<td>${h(r[c])}</td>`).join('')}</tr>`).join('')}</table>`], { type: 'application/vnd.ms-excel' }); file = `${name}.xls`;
-  }
-  const url = URL.createObjectURL(blob);
-  Object.assign(document.createElement('a'), { href: url, download: file }).click();
-  URL.revokeObjectURL(url);
+  saveRows(name, rows.length ? Object.keys(rows[0]) : [], rows, fmt);
 }

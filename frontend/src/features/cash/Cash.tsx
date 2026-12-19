@@ -6,13 +6,12 @@ import { DataTable } from '../../components/common/DataTable';
 import { Chart, compact } from '../../components/charts/Chart';
 import { money, tone, date } from '../../services/format';
 import { color } from '../../styles/tokens';
-import { useAuth } from '../../stores/auth';
 
 export default function Cash() {
-  const q = useApi<any>('/cash'); const nav = useNavigate(); const canExport = useAuth((s) => s.user?.modules.includes('export'));
+  const q = useApi<any>('/cash'); const nav = useNavigate();
   return (
     <div>
-      <PageHeader title="Cash & Liquidity" sub={<>FactCash_Balances as of <span className="num">{date(q.data?.as_of)}</span></>} actions={canExport && <button className="btn-secondary" onClick={() => download('cash', 'xlsx')}><Download size={14} />Excel</button>} />
+      <PageHeader title="Cash & Liquidity" sub={<>FactCash_Balances as of <span className="num">{date(q.data?.as_of)}</span></>} actions={<button className="btn-secondary" onClick={() => download('cash', 'xlsx')}><Download size={14} />Excel</button>} />
       <Q q={q}>{(d) => { const l = d.history.at(-1) ?? {}; const pairs = [...new Set(d.fx.map((f: any) => f.pair))] as string[]; return (
         <div className="grid gap-4 xl:grid-cols-2">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:col-span-2">
