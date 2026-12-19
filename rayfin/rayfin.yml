@@ -18,6 +18,9 @@ services:
       - http://localhost:5173
       - http://127.0.0.1:5173
       - https://civic-fjord-880f3a0bd2-centralindia.webapp.fabricapps.net
+      - http://localhost:5174
+      - http://127.0.0.1:5174
+      - https://close-stone-26323d9efe-centralindia.webapp.fabricapps.net
   data:
     enabled: true
     dialect: mssql
