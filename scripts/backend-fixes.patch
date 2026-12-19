@@ -1,0 +1,108 @@
+diff --git a/app/api/routes/dashboard.py b/app/api/routes/dashboard.py
+index dbb5a8e..7635be1 100644
+--- a/app/api/routes/dashboard.py
++++ b/app/api/routes/dashboard.py
+@@ -67,7 +67,7 @@ def overview(as_of: str | None = None, strategy: str | None = None, group: str |
+     cash_now = next((c["v"] for c in cash if c["date"] == as_of), None)
+     cash_prev = next((c["v"] for c in cash if c["date"] == prev), None)
+     wb, pb = f.in_clause("Portfolio_Id", scope)
+-    fees = q(f"""SELECT substr(Invoice_Date,1,7) m, sum(Invoice_Amount) v FROM ims__FactBilling_Invoice
++    fees = q(f"""SELECT substr(Invoice_Date,1,7) m, sum(Invoice_Amount) v FROM {f.INVOICES}
+                  WHERE Invoice_Category='Management Fee' {wb} GROUP BY 1 ORDER BY 1""", pb)
+     fee_ytd = sum(x["v"] for x in fees if x["m"][:4] == as_of[:4])
+     fee_prev_ytd = sum(x["v"] for x in fees if x["m"][:4] == str(int(as_of[:4]) - 1) and x["m"][5:7] <= as_of[5:7])
+@@ -101,7 +101,7 @@ def overview(as_of: str | None = None, strategy: str | None = None, group: str |
+         {"id": "fees", "label": "Management Fee Revenue (YTD)", "value": fee_ytd, "format": "currency",
+          "change": f.pct_change(fee_ytd, fee_prev_ytd), "change_type": "pct", "comparison": "vs same period last year",
+          "spark": [x["v"] for x in fees][-12:], "link": "/billing",
+-         "definition": "Sum of FactBilling_Invoice.Invoice_Amount (Management Fee) by invoice date. Each row is one fee component with a unique invoice number, so no double counting."},
++         "definition": "Net Invoice_Amount (Management Fee) by invoice date, counted once per invoice. Multi-tier invoices repeat the invoice total on each fee-component row, so rows are de-duplicated by invoice number."},
+         {"id": "alerts", "label": "Risk Alerts", "value": len(alerts), "format": "int", "change": None, "comparison": "high-severity rules",
+          "spark": [], "link": "/insights", "definition": "Count of high-severity rule-based insights (see Investment Insights)."},
+     ]
+diff --git a/app/api/routes/governance.py b/app/api/routes/governance.py
+index 04156cd..ebf83bd 100644
+--- a/app/api/routes/governance.py
++++ b/app/api/routes/governance.py
+@@ -44,7 +44,7 @@ def quality(user=Depends(require("quality"))):
+         ("AUM rows without a portfolio", "SELECT count(*) n FROM ims__FactAUM a LEFT JOIN ims__DimPortfolio d ON d.PortfolioCode=a.Portfolio_Code WHERE d.PortfolioKey IS NULL"),
+         ("Orders without a broker", "SELECT count(*) n FROM ims__FactOrder o LEFT JOIN ims__DimBroker b ON b.BrokerKey=o.Executing_Broker_Key WHERE b.BrokerKey IS NULL AND o.Executing_Broker_Key IS NOT NULL"),
+         ("Malformed ISIN in RptSecurityAnalytics", "SELECT count(*) n FROM ims__RptSecurityAnalytics WHERE ISIN LIKE '<bound method%'"),
+-        ("Duplicate invoice numbers", "SELECT count(*) - count(DISTINCT Invoice_Number) n FROM ims__FactBilling_Invoice"),
++        ("Duplicate invoice number + fee component", "SELECT count(*) - (SELECT count(*) FROM (SELECT DISTINCT Invoice_Number, Fee_Component FROM ims__FactBilling_Invoice)) n FROM ims__FactBilling_Invoice"),
+         ("Securities missing FIGI", "SELECT count(*) n FROM ims__DimSecurity WHERE FIGI IS NULL"),
+         ("Positions with null market value", "SELECT count(*) n FROM ims__FactPosition WHERE MarketValue IS NULL"),
+     ]
+diff --git a/app/api/routes/modules.py b/app/api/routes/modules.py
+index f24abbf..2f1c124 100644
+--- a/app/api/routes/modules.py
++++ b/app/api/routes/modules.py
+@@ -261,19 +261,20 @@ def advisors(user=Depends(require("advisors"))):
+ # ---------- billing ----------
+ @router.get("/billing")
+ def billing(user=Depends(require("billing"))):
+-    inv = q("""SELECT Invoice_Number, Invoice_Date, Portfolio_Code, Portfolio_Name, Billing_Group_Name, Billing_Profile_Name,
+-               Fee_Component, Invoice_Category, Market_Value, Calculated_Fees, Discount_Amount, Adjustments, Taxes, Invoice_Amount,
+-               Invoice_Status FROM ims__FactBilling_Invoice ORDER BY Invoice_Date DESC""")
+-    monthly = q("""SELECT substr(Invoice_Date,1,7) month, sum(Invoice_Amount) amount, sum(Taxes) taxes, sum(Discount_Amount) discounts,
+-                   sum(Adjustments) adjustments, count(*) n FROM ims__FactBilling_Invoice GROUP BY 1 ORDER BY 1""")
+-    by_pf = q("SELECT Portfolio_Code code, Portfolio_Name name, sum(Invoice_Amount) amount FROM ims__FactBilling_Invoice GROUP BY 1 ORDER BY 3 DESC")
+-    by_profile = q("SELECT Billing_Profile_Name name, sum(Invoice_Amount) value FROM ims__FactBilling_Invoice GROUP BY 1 ORDER BY 2 DESC")
+-    by_comp = q("SELECT Fee_Component name, sum(Invoice_Amount) value FROM ims__FactBilling_Invoice GROUP BY 1")
+-    status = q("SELECT Invoice_Status name, count(*) n, sum(Invoice_Amount) value FROM ims__FactBilling_Invoice GROUP BY 1")
++    inv = q(f"""SELECT Invoice_Number, Invoice_Date, Portfolio_Code, Portfolio_Name, Billing_Group_Name, Billing_Profile_Name,
++               (SELECT group_concat(Fee_Component, ' + ') FROM ims__FactBilling_Invoice c WHERE c.Invoice_Number=i.Invoice_Number) Fee_Component,
++               Invoice_Category, Market_Value, Calculated_Fees, Discount_Amount, Adjustments, Taxes, Invoice_Amount,
++               Invoice_Status FROM {f.INVOICES} i ORDER BY Invoice_Date DESC""")
++    monthly = q(f"""SELECT substr(Invoice_Date,1,7) month, sum(Invoice_Amount) amount, sum(Taxes) taxes, sum(Discount_Amount) discounts,
++                   sum(Adjustments) adjustments, count(*) n FROM {f.INVOICES} GROUP BY 1 ORDER BY 1""")
++    by_pf = q(f"SELECT Portfolio_Code code, Portfolio_Name name, sum(Invoice_Amount) amount FROM {f.INVOICES} GROUP BY 1 ORDER BY 3 DESC")
++    by_profile = q(f"SELECT Billing_Profile_Name name, sum(Invoice_Amount) value FROM {f.INVOICES} GROUP BY 1 ORDER BY 2 DESC")
++    by_comp = q("SELECT Fee_Component name, sum(Adjusted_Fee_Per_Component) value FROM ims__FactBilling_Invoice GROUP BY 1")
++    status = q(f"SELECT Invoice_Status name, count(*) n, sum(Invoice_Amount) value FROM {f.INVOICES} GROUP BY 1")
+     profiles = q("SELECT * FROM ims__DimBilling_Profile")
+     return {"invoices": inv, "monthly": monthly, "by_portfolio": by_pf, "by_profile": by_profile, "by_component": by_comp,
+             "status": status, "profiles": profiles,
+-            "note": "Each FactBilling_Invoice row is one fee component (TIER1/TIER2) with its own unique invoice number; totals sum components once."}
++            "note": "One row per invoice; multi-tier invoices list their components (TIER1 + TIER2). Invoice totals are counted once, and the component chart splits net fees by tier."}
+ 
+ 
+ # ---------- securities ----------
+@@ -369,7 +370,7 @@ def _scenario_metrics(code, body, res, inp):
+             fx_exp += v
+     # fee rate: last 12 months of calculated fees over average billed market value
+     # fee rate: fees actually charged over the last 12 months (all components, any billing frequency) over average billed market value
+-    fee = q1("""SELECT sum(Calculated_Fees) fees, avg(Market_Value) mv FROM ims__FactBilling_Invoice WHERE Portfolio_Code=?
++    fee = q1(f"""SELECT sum(Calculated_Fees) fees, avg(Market_Value) mv FROM {f.INVOICES} WHERE Portfolio_Code=?
+                 AND Invoice_Date >= date((SELECT max(Invoice_Date) FROM ims__FactBilling_Invoice), '-12 months')""", (code,)) or {}
+     fee_bps = fee["fees"] / fee["mv"] * 10000 if fee.get("fees") and fee.get("mv") else None
+     cash_row = q1("""SELECT Available_Cash_Balance avail FROM ims__FactCash_Balances c JOIN ims__DimPortfolio d ON d.PortfolioKey=c.Portfolio_Key
+diff --git a/app/services/finance.py b/app/services/finance.py
+index bb27b58..27fa7e2 100644
+--- a/app/services/finance.py
++++ b/app/services/finance.py
+@@ -19,6 +19,11 @@ def safe_div(a, b):
+     return None if a is None or not b else a / b
+ 
+ 
++# FactBilling_Invoice has one row per fee component (TIER1/TIER2) but repeats the invoice-level amounts on every row.
++# Aggregate invoice-level measures over this de-duplicated relation (one row per Invoice_Number), or revenue is double counted.
++INVOICES = "(SELECT * FROM ims__FactBilling_Invoice WHERE rowid IN (SELECT min(rowid) FROM ims__FactBilling_Invoice GROUP BY Invoice_Number))"
++
++
+ def pct_change(new, old):
+     return None if new is None or not old else (new - old) / abs(old) * 100
+ 
+diff --git a/app/services/insights.py b/app/services/insights.py
+index b652af2..54a9a26 100644
+--- a/app/services/insights.py
++++ b/app/services/insights.py
+@@ -54,7 +54,7 @@ def build_insights(scope):
+         add(f"{open_orders} orders not fully executed", "Medium", None, {"Open/working/partial orders": open_orders}, "/trading",
+             "Orders remain open, working or partially filled and need follow-up.")
+     wb, pb = f.in_clause("Portfolio_Id", scope)
+-    issued = q(f"SELECT count(*) n, sum(Invoice_Amount) v FROM ims__FactBilling_Invoice WHERE Invoice_Status='Issued' {wb}", pb)[0]
++    issued = q(f"SELECT count(*) n, sum(Invoice_Amount) v FROM {f.INVOICES} WHERE Invoice_Status='Issued' {wb}", pb)[0]
+     if issued["n"]:
+         add(f"{issued['n']} invoices issued but unpaid", "Low", None, {"Count": issued["n"], "Amount": issued["v"]}, "/billing",
+             "Invoices in Issued status have not yet been marked Paid.")
