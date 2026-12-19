@@ -1,4 +1,5 @@
 import { snapshotApi } from './snapshot';
+import { answer } from './chatEngine';
 
 const baseUrl = import.meta.env.VITE_RAYFIN_API_URL as string | undefined;
 const publishableKey = import.meta.env.VITE_RAYFIN_PUBLISHABLE_KEY as string | undefined;
@@ -361,20 +362,8 @@ export async function rayfinApi<T = any>(path: string, init: RequestInit = {}): 
   }
 
   if (route === '/ai/chat' && init.method === 'POST') {
-    return {
-      text: `Connected to Fabric SQL (${w.portfolios.length} portfolios, ${w.roles.length} model roles, total AUM $${(totalAum / 1e6).toFixed(2)}M as of ${asOf}).`,
-      visuals: [
-        {
-          kind: 'kpi',
-          title: `Fabric SQL Summary (${asOf})`,
-          unit: 'currency',
-          labels: ['Total AUM', 'Cash', 'Fee Revenue'],
-          series: [{ name: 'Value', data: [totalAum, totalCash, totalFees] }],
-        },
-      ],
-      sources: ['Fabric SQL (ims__FactAUM)', 'Fabric SQL (ims__DimPortfolio)'],
-      follow_ups: ['Show portfolios', 'Show cash balances'],
-    } as T;
+    const body = JSON.parse(String(init.body ?? '{}'));
+    return await answer(String(body.message ?? '')) as T;
   }
 
   // Anything not backed by a Fabric table (securities, orders, ESG, clients, risk analytics, ...) fails clearly

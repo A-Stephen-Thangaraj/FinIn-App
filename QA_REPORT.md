@@ -8,7 +8,9 @@ React 19 + Vite SPA served by a Rayfin/Fabric AppBackend. Page data comes from a
 |---|---|---|---|---|---|---|
 | QA-001 | **High** | Fees | Management fee revenue YTD showed $2,351,346; correct is $1,506,964. Billing page total $4.13M vs correct $2.70M; 689 invoice rows vs 525 invoices | `FactBilling_Invoice` has one row per fee tier (TIER1/TIER2) but repeats the invoice-level `Invoice_Amount` on each row; 164 invoices were summed twice. Docs wrongly claimed "no double counting" | Aggregate over one row per `Invoice_Number` (`finance.INVOICES`); tier chart uses net `Adjusted_Fee_Per_Component`; snapshot re-exported. Patch: `scripts/backend-fixes.patch` | reconcile FEE-1/1b/3/3b/3c/3d pass. FEE-1b cross-checks revenue against component sums independently |
 | QA-002 | Info | Data | 8 orders still Open/Working past expiry (dated 2026-12-07) | Source data | None; flagged for demo script | WARN ORD-6 |
-| QA-003 | Med | Chatbot | FinIn AI is a stub returning one fixed Fabric summary for every question; original Gemini backend not part of the Fabric app | Not implemented in the conversion | **Not fixed** (see Questions) | n/a |
+| QA-003 | Med | Chatbot | FinIn AI returned one fixed summary for every question | Gemini backend not part of the Fabric conversion | Added `services/chatEngine.ts`: rule-based answers computed from the role-scoped snapshot (AUM, portfolios, holdings, returns, risk, allocation, cash, flows, fees, clients, advisors, ESG), with a module gate per role | Live on Fabric: 16 queries checked against reconciled figures (AUM $258.47M, fees $2.70M/525 invoices, cash $16.55M); all 15 roles ran the chat, scoped AUM correct (PM $70.67M, Advisor $22.01M, Client Svc $41.79M); Viewer blocked from billing |
+| QA-006 | Med | Chat/security | Chat gave billing figures to roles without the Billing module (Viewer, Risk, Steward...) | Engine only relied on snapshot scope, not modules | Module gate in chat engine | Live: Viewer refused, Executive allowed |
+| QA-007 | Low | UI | Billing subtitle still said one row per fee component; chat showed `$-1.04M` | Stale copy / formatter | Fixed both | Live |
 | QA-004 | Low | Deps | `npm audit --omit=dev`: 3 vulns (2 moderate, 1 high) | Transitive | Not changed; needs `audit fix` review | audit output |
 | QA-005 | Low | Lint | ~400 `no-explicit-any` errors, pre-existing | Style | Not changed | n/a |
 
@@ -17,10 +19,13 @@ False alarms investigated and cleared: positions "qty x price != MV" for 220 non
 ## Data reconciliation (UI = API = DB)
 `make reconcile` recomputes from the raw workbook and compares to what the app serves: 36+ checks, 0 FAIL, 1 WARN (`tests/reconcile/RECONCILIATION.md`). Covered: AUM (firm, history, per portfolio, components), allocations, weights = 100%, holdings MV, FX consistency, returns (weighted YTD, plausibility, annualised), fees, cash identities and roll-forward, clients, orders/trades logic, beta, benchmark-relative, orphans, duplicates, placeholders.
 
+## Live Fabric test (https://close-stone-26323d9efe-centralindia.webapp.fabricapps.net)
+All 22 routes load for Admin; all 14 other roles (via the role switcher) loaded every sidebar module with no error states; PM/Trader/Advisor/Client Service are denied billing. The chat is rule-based and the chat suite is 16 live queries, not 150.
+
 ## Not done in this pass (honest status)
-Playwright screenshots at 3 viewports, XSS/injection probing, 150-query chatbot suite (no engine to test), and the 3-pass fix loop beyond the billing fix. Typecheck is clean; build and the existing E2E spec were not re-run here against the new snapshot.
+Playwright screenshots at 3 viewports, XSS/injection probing, a 150-query chatbot suite and the 3-pass fix loop beyond these fixes. Typecheck is clean; build and the existing E2E spec were not re-run here against the new snapshot.
 
 ## Questions for owner
-1. Chatbot: build a grounded engine over the snapshot, or connect an LLM key (Gemini/Claude) through a Fabric function?
+1. Chatbot is now rule-based; connect an LLM (Gemini/Claude key via a Fabric function) for free-form questions?
 2. Management fee definition: confirm net-of-discount `Invoice_Amount` once per invoice is the intended revenue (this is what the fix uses).
-3. Redeploy the corrected snapshot to `finin-intelligence-2`? (Old URL is not ours to update.)
+3. Old URL (civic-fjord...) is owned by someone else and still runs the old build.

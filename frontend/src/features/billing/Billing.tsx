@@ -10,7 +10,7 @@ export default function Billing() {
   const q = useApi<any>('/billing');
   return (
     <div>
-      <PageHeader title="Billing & Revenue" sub="FactBilling_Invoice · one row per fee component, each with its own invoice number"
+      <PageHeader title="Billing & Revenue" sub="FactBilling_Invoice · one row per invoice; multi-tier invoices list their components (TIER1 + TIER2)"
         actions={<><button className="btn-secondary" onClick={() => download('billing', 'csv')}><Download size={14} />CSV</button><button className="btn-secondary" onClick={() => download('billing', 'xlsx')}><Download size={14} />Excel</button></>} />
       <Q q={q}>{(d) => { const tot = (k: string) => d.monthly.reduce((a: number, m: any) => a + (m[k] ?? 0), 0); return (
         <div className="grid gap-4 xl:grid-cols-3">
