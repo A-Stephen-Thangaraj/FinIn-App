@@ -39,3 +39,6 @@ services:
     assetAccess: public
   storage:
     enabled: false
+secrets:
+  - name: GEMINI_API_KEY
+    description: "TODO: Add description for this secret"
